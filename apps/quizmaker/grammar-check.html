@@ -75,18 +75,7 @@
     <div><div class="brand">두잇위드</div><div class="module">문법 이해도 점검</div></div>
     <span class="pill">중학교 1학년 · be동사</span>
   </header>
-  <nav class="tabs" aria-label="화면 선택">
-    <button class="tab" id="studentTab" aria-selected="true">학생 점검</button>
-    <button class="tab" id="teacherTab" aria-selected="false">선생님 현황</button>
-  </nav>
   <section class="panel" id="studentPanel" aria-live="polite"></section>
-  <section class="panel hidden" id="teacherPanel">
-    <h2>설명 자료 보강 우선순위</h2>
-    <p class="lead">학생이 어렵다고 고른 용어의 누적 횟수입니다.</p>
-    <ol class="rank-list" id="ranking"></ol>
-    <div class="resource"><strong id="resourceTitle">학생의 선택이 모이면 우선순위를 보여드려요.</strong><p id="resourceCopy">순위가 높은 용어부터 쉬운 설명, 예문, 짧은 영상 자료를 보강할 수 있습니다.</p></div>
-    <p class="hint">현재는 이 브라우저에만 저장되는 시안입니다. 여러 기기·학생의 실제 집계는 추후 두잇위드 계정과 저장소에 연결해야 합니다.</p>
-  </section>
   <footer>두잇위드 · 중1 문법 이해도 점검</footer>
 </main>
 <script>
@@ -106,7 +95,6 @@
   const state={ phase:"intro", module:null, index:0, answers:{en:{},ko:{},practiceKo:{},practiceEn:{}}, picked:new Set(), focus:[], learnIndex:0, response:null };
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function saveVote() { try { localStorage.setItem(KEY+".votes",JSON.stringify(votes)); } catch {} }
-  function showPhase() { $("studentTab").setAttribute("aria-selected","true"); $("teacherTab").setAttribute("aria-selected","false"); $("studentPanel").classList.remove("hidden"); $("teacherPanel").classList.add("hidden"); }
   function progress(label,current,total) { const pct=total?Math.round(current/total*100):0; return `<div class="stage">${esc(label)} <span>${current} / ${total}</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`; }
   function intro() {
     const termGroups=[
@@ -117,7 +105,7 @@
       {id:"sentenceForms",title:"문장의 표현",summary:"긍정문 · 부정문 · 의문문",ids:[]}
     ];
     const row=(title,summary,button,id,disabled=false)=>`<div class="rank-item check-row"><span><strong>${title}</strong><br><span class="result-detail">${summary}</span></span><button class="secondary" ${id?`id="${id}"`:""} ${disabled?"disabled":""} style="min-height:40px;padding:7px 13px">${button}</button></div>`;
-    $("studentPanel").innerHTML=`<h2>학생 점검</h2><p class="lead">원하는 항목을 골라 각각 따로 점검해요.</p>
+    $("studentPanel").innerHTML=`<p class="lead">원하는 항목을 골라 각각 따로 점검해요.</p>
       <section class="explain"><h3>용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>`;
     termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;renderQuestion("ko");});
   }
@@ -199,16 +187,7 @@
     $("again").onclick=()=>{const module=state.module,termIds=[...state.termIds],termGroup=state.termGroup;resetModule(module);if(module==="terms"){state.termIds=termIds;state.termGroup=termGroup;renderQuestion("ko");}else renderQuestion("en");};
     $("backMenu").onclick=()=>{resetModule(null);intro();};
   }
-  function renderRanking() {
-    const ordered=terms.map((t,i)=>({t,i,count:Number(votes[t.name])||0})).sort((a,b)=>b.count-a.count||a.i-b.i);
-    $("ranking").innerHTML=ordered.map(({t,i,count},rank)=>`<li class="rank-item"><span class="rank-num">${rank+1}</span><span><strong>${esc(t.name)}</strong><br><span class="result-detail">${esc(t.explain)}</span></span><strong>${count}회 선택</strong></li>`).join("");
-    const top=ordered.find(x=>x.count>0);
-    $("resourceTitle").textContent=top?`우선 보강 용어: ${top.t.name}`:"학생의 선택이 모이면 우선순위를 보여드려요.";
-    $("resourceCopy").textContent=top?`‘${top.t.name}’의 쉬운 설명, 예문, 짧은 영상을 먼저 준비해 보세요.`:"현재는 이 브라우저에 저장된 선택만 집계합니다.";
-  }
-  $("studentTab").onclick=showPhase;
-  $("teacherTab").onclick=()=>{$("studentTab").setAttribute("aria-selected","false");$("teacherTab").setAttribute("aria-selected","true");$("studentPanel").classList.add("hidden");$("teacherPanel").classList.remove("hidden");renderRanking();};
-  intro();renderRanking();
+  intro();
 })();
 </script>
 </body>
