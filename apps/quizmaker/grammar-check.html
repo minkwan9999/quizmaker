@@ -107,17 +107,18 @@
     const row=(title,summary,button,id,disabled=false)=>`<div class="rank-item check-row"><span><strong>${title}</strong><br><span class="result-detail">${summary}</span></span><button class="secondary" ${id?`id="${id}"`:""} ${disabled?"disabled":""} style="min-height:40px;padding:7px 13px">${button}</button></div>`;
     $("studentPanel").innerHTML=`<p class="lead">원하는 항목을 골라 각각 따로 점검해요.</p>
       <section class="explain"><h3>용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>`;
-    termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;renderQuestion("ko");});
+    termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;state.focus=[...group.ids];state.learnIndex=0;renderLesson(false);});
   }
   function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
   function renderQuestion(phase,practice=false) {
     state.phase=phase; state.response=null;
     const bank=practice?(phase==="practiceKo"?(state.module==="terms"?"practiceTerm":"practiceKo"):"practiceEn"):phase;
-    const questionId=state.phase==="practiceKo"||state.phase==="practiceEn"?state.focus[state.learnIndex]:(state.module==="terms"&&phase==="ko"?state.termIds[state.index]:state.index);
+    const isPractice=phase==="practiceKo"||phase==="practiceEn";
+    const questionId=isPractice?state.focus[state.learnIndex]:(state.module==="terms"&&(phase==="ko"||phase==="en")?state.termIds[state.index]:state.index);
     const item=terms[questionId];
     const q=item[bank]; const baselineTotal=state.module==="terms"?state.termIds.length:terms.length; const total=phase==="en"||phase==="ko"?baselineTotal:state.focus.length;
     const idx=phase==="en"||phase==="ko"?state.index:state.learnIndex;
-    const heading=phase==="en"?"be동사 사전 점검":phase==="ko"?"용어 이해도 점검":phase==="practiceKo"?"한글 용어 재점검":"be동사 새 문장 적용";
+    const heading=state.module==="terms"?(phase==="ko"?"용어 이해도 점검":phase==="en"?"문제 풀기 · 영어 적용":phase==="practiceKo"?"이해도 다시 점검":"문제 다시 풀기"):(phase==="en"?"be동사 사전 점검":phase==="ko"?"용어 이해도 점검":phase==="practiceKo"?"한글 용어 재점검":"be동사 새 문장 적용");
     const explain=phase==="en"||phase==="ko";
     $("studentPanel").innerHTML=`${progress(heading,idx+1,total)}<h2 class="question">${esc(q.q)}</h2>${phase==="en"||phase==="practiceEn"?`<p class="question-sub">관련 개념: ${esc(item.name)}</p>`:""}<div class="options" id="options">${q.o.map((option,i)=>`<button class="option" type="button" data-index="${i}">${esc(option)}</button>`).join("")}</div><p class="feedback" id="feedback" aria-live="polite"></p><div class="actions"><button class="primary" id="next" disabled>${explain?"다음":"확인하고 계속"}</button></div>`;
     $("options").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
@@ -138,12 +139,24 @@
       if(state.index<phaseTotal){renderQuestion(phase);return;}
       state.index=0;
       if(phase==="en"&&state.module==="be"){renderSelfReport();return;}
-      if(phase==="ko"&&state.module==="terms"){renderSelfReport();return;}
+      if(phase==="ko"&&state.module==="terms"){renderQuestion("en");return;}
+      if(phase==="en"&&state.module==="terms"){renderMatchReport();return;}
       return;
     }
-    if(phase==="practiceKo"&&state.module==="terms"){state.learnIndex++;if(state.learnIndex<state.focus.length){renderLesson();return;}finish();return;}
+    if(phase==="practiceKo"&&state.module==="terms"){renderQuestion("practiceEn",true);return;}
+    if(phase==="practiceEn"&&state.module==="terms"){state.learnIndex++;if(state.learnIndex<state.focus.length){renderLesson(true);return;}finish();return;}
     if(phase==="practiceKo"&&state.module==="be"){renderQuestion("practiceEn",true);return;}
     if(phase==="practiceEn"){state.learnIndex++;if(state.learnIndex<state.focus.length){renderLesson();return;}finish();return;}
+  }
+  function renderMatchReport() {
+    state.phase="match";
+    const rows=state.termIds.map(i=>{
+      const meaning=state.answers.ko[i]===true, applied=state.answers.en[i]===true;
+      const label=meaning&&applied?"뜻을 알고 문제에도 적용했어요":meaning?"뜻은 알지만 문제 적용을 더 살펴봐요":applied?"맞혔지만 뜻을 다시 확인해 봐요":"뜻과 문제를 함께 다시 살펴봐요";
+      return `<li class="result-item"><span class="term-name">${esc(terms[i].name)}</span><span class="result-detail">이해도 ${meaning?"맞음":"다시 확인"} · 문제 ${applied?"맞음":"다시 확인"}</span><span class="badge ${meaning&&applied?"ok":"help"}">${label}</span></li>`;
+    }).join("");
+    $("studentPanel").innerHTML=`<h2>이해도 점검과 문제 결과를 함께 봐요</h2><p class="lead">용어 뜻을 확인한 결과와 영어 문제 풀이를 나란히 확인했어요.</p><ul class="result-list">${rows}</ul><div class="actions"><button id="checkUnknown" class="primary">틀리거나 헷갈린 항목 확인</button></div>`;
+    $("checkUnknown").onclick=renderSelfReport;
   }
   function renderSelfReport() {
     state.phase="self";
@@ -154,29 +167,36 @@
       {label:"be동사 부정문",indices:[5]},
       {label:"be동사 의문문",indices:[6]}
     ];
-    $("studentPanel").innerHTML=`<h2>${isTerms?"어떤 용어가 헷갈렸나요?":"be동사에서 어떤 부분이 헷갈렸나요?"}</h2><p class="lead">문제 결과와 관계없이, 스스로 어렵게 느끼는 항목을 골라 주세요.</p><div class="choice-grid" id="selfChoices">${options.map((o,i)=>`<button class="term-choice" aria-pressed="false" data-i="${i}"><span class="box-check">✓</span>${esc(o.label)}</button>`).join("")}</div><p class="hint">고른 내용은 문제 결과와 별도로 기록해 선생님이 함께 살펴볼 수 있어요.</p><div class="actions"><button id="submitSelf" class="primary">선택하고 계속</button></div>`;
+    $("studentPanel").innerHTML=`<h2>${isTerms?"틀리거나 헷갈린 용어를 골라 주세요":"be동사에서 어떤 부분이 헷갈렸나요?"}</h2><p class="lead">정답 여부와 상관없이 다시 설명을 보고 싶은 항목도 선택할 수 있어요.</p><div class="choice-grid" id="selfChoices">${options.map((o,i)=>`<button class="term-choice" aria-pressed="false" data-i="${i}"><span class="box-check">✓</span>${esc(o.label)}</button>`).join("")}</div><p class="hint">문제 결과와 내가 느낀 어려움을 함께 살펴봐요.</p><div class="actions"><button id="submitSelf" class="primary">선택 항목 설명 보기</button></div>`;
     $("selfChoices").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{const group=options[Number(btn.dataset.i)].indices;const all=group.every(i=>state.picked.has(i));group.forEach(i=>all?state.picked.delete(i):state.picked.add(i));btn.setAttribute("aria-pressed",String(!all));});
     $("submitSelf").onclick=()=>{
       if(state.module==="terms"){state.picked.forEach(i=>{votes[terms[i].name]=(Number(votes[terms[i].name])||0)+1;});saveVote();}
       const baseline=state.module==="terms"?"ko":"en";
       const scope=state.module==="terms"?state.termIds:terms.map((_,i)=>i);
-      state.focus=scope.filter(i=>!state.answers[baseline][i]||state.picked.has(i));
+      state.focus=scope.filter(i=>!state.answers[baseline][i]||(state.module==="terms"&&!state.answers.en[i])||state.picked.has(i));
       state.learnIndex=0;
-      if(state.focus.length)renderLesson();else finish();
+      if(state.focus.length)renderLesson(true);else finish();
     };
   }
-  function renderLesson() {
+  function renderLesson(review=true) {
     const i=state.focus[state.learnIndex], t=terms[i]; state.phase="lesson";
-    $("studentPanel").innerHTML=`${progress("쉬운 설명과 예시",state.learnIndex+1,state.focus.length)}<h2>${esc(t.name)}를 다시 살펴봐요</h2><div class="explain"><h3>${esc(t.name)}</h3><p>${esc(t.explain)}</p><div class="example">${esc(t.example)}</div></div><p class="hint">${state.module==="terms"?"한글 문제로 이 용어의 뜻을 다시 확인해요.":"새로운 be동사 문제에 적용해 볼게요."}</p><div class="actions"><button id="toKo" class="primary">확인 문제 풀기</button></div>`;
-    $("toKo").textContent=state.module==="terms"?"한글 용어 문제로 다시 확인":"be동사 영어 문제로 다시 확인";
-    $("toKo").onclick=()=>state.module==="terms"?renderQuestion("practiceKo",true):renderQuestion("practiceEn",true);
+    const reviewLabel=state.module==="terms"?(review?"다시 설명을 읽고 이해도를 점검해요.":"먼저 설명을 읽고 이해도를 점검해요."):"새로운 be동사 문제에 적용해 볼게요.";
+    $("studentPanel").innerHTML=`${progress(review?"틀린 용어 다시 학습":"용어 설명",state.learnIndex+1,state.focus.length)}<h2>${esc(t.name)}${review?"를 다시 살펴봐요":"를 알아봐요"}</h2><div class="explain"><h3>${esc(t.name)}</h3><p>${esc(t.explain)}</p><div class="example">${esc(t.example)}</div></div><p class="hint">${reviewLabel}</p><div class="actions"><button id="toKo" class="primary">${review?"이해도 다시 점검하기":"이해도 점검하기"}</button></div>`;
+    $("toKo").onclick=()=>{
+      if(state.module==="terms") {
+        if(review) { state.index=state.learnIndex; renderQuestion("practiceKo",true); }
+        else if(++state.learnIndex<state.focus.length) renderLesson(false);
+        else { state.learnIndex=0; state.index=0; renderQuestion("ko"); }
+      }
+      else renderQuestion("practiceEn",true);
+    };
   }
   function finish() {
     state.phase="result";
     let title, rows;
     if(state.module==="terms") {
       title="1. 용어 이해";
-      rows=state.termIds.map(i=>{const t=terms[i],ko=state.answers.ko[i],checked=state.focus.includes(i),understood=checked?state.answers.practiceKo[i]===true:ko;const status=checked&&understood?"이해 확인":understood?"확인됨":"보완 필요";return `<li class="result-item"><span class="term-name">${esc(t.name)}</span><span class="result-detail">한글 뜻 확인 ${understood?"완료":"필요"}${state.picked.has(i)?" · 학생이 헷갈린다고 선택":""}</span><span class="badge ${understood?"ok":"help"}">${status}</span></li>`;}).join("");
+      rows=state.termIds.map(i=>{const t=terms[i],reviewed=state.focus.includes(i),understood=reviewed?state.answers.practiceKo[i]===true:state.answers.ko[i]===true,applied=reviewed?state.answers.practiceEn[i]===true:state.answers.en[i]===true,ok=understood&&applied,status=ok?(reviewed?"다시 확인됨":"이해·적용 확인"):"추가 학습 필요";return `<li class="result-item"><span class="term-name">${esc(t.name)}</span><span class="result-detail">이해도 ${understood?"확인":"보완 필요"} · 문제 적용 ${applied?"확인":"보완 필요"}${state.picked.has(i)?" · 다시 보고 싶은 항목":""}</span><span class="badge ${ok?"ok":"help"}">${status}</span></li>`;}).join("");
       title=`용어 이해 · ${esc(state.termGroup)}`;
     } else {
       title="2. 문법 이해 · be동사";
@@ -184,7 +204,7 @@
       rows=topics.map(topic=>{const initial=topic.ids.every(i=>state.answers.en[i]===true),needed=topic.ids.filter(i=>state.focus.includes(i)),retested=needed.length===0||needed.every(i=>state.answers.practiceEn[i]===true),status=initial&&needed.length===0?"확인됨":retested?"이해 확인":"더 연습 필요";return `<li class="result-item"><span class="term-name">${esc(topic.name)}</span><span class="result-detail">사전 점검 ${topic.ids.filter(i=>state.answers.en[i]).length}/${topic.ids.length}${needed.length?` · 재점검 ${needed.filter(i=>state.answers.practiceEn[i]).length}/${needed.length}`:""}</span><span class="badge ${retested?"ok":"help"}">${status}</span></li>`;}).join("");
     }
     $("studentPanel").innerHTML=`<h2>점검 결과</h2><p class="lead">이번에 선택한 항목만 정리했어요.</p><h3 style="margin:18px 0 8px">${title}</h3><ul class="result-list">${rows}</ul><div class="actions"><button id="again" class="primary">같은 항목 다시 점검</button><button id="backMenu" class="secondary">점검 항목 선택</button></div><p class="hint">한 번의 결과만으로 완전한 숙달을 단정하지 않습니다.</p>`;
-    $("again").onclick=()=>{const module=state.module,termIds=[...state.termIds],termGroup=state.termGroup;resetModule(module);if(module==="terms"){state.termIds=termIds;state.termGroup=termGroup;renderQuestion("ko");}else renderQuestion("en");};
+    $("again").onclick=()=>{const module=state.module,termIds=[...state.termIds],termGroup=state.termGroup;resetModule(module);if(module==="terms"){state.termIds=termIds;state.termGroup=termGroup;state.focus=[...termIds];renderLesson(false);}else renderQuestion("en");};
     $("backMenu").onclick=()=>{resetModule(null);intro();};
   }
   intro();
