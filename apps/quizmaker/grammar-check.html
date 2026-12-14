@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4eddd">
+  <title>중1 문법 이해도 점검 | 두잇위드</title>
+  <style>
+    :root { --ink:#30251c; --muted:#75695d; --line:#e3d8c4; --paper:#fffdf8; --canvas:#f4eddd; --brand:#75451e; --brand-soft:#f7ead5; --blue:#203b65; --blue-soft:#edf3fb; --green:#24754c; --red:#a34237; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.55; }
+    button { font:inherit; cursor:pointer; }
+    button:focus-visible { outline:3px solid #6c9ed5; outline-offset:2px; }
+    .shell { width:min(100% - 28px, 820px); margin:0 auto; padding:20px 0 46px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; }
+    .brand { font-size:1.35rem; font-weight:850; letter-spacing:-.04em; }
+    .module { color:var(--muted); font-size:.92rem; font-weight:700; }
+    .pill { border:1px solid var(--line); border-radius:999px; padding:7px 12px; background:#fbf7ed; color:var(--muted); font-size:.78rem; white-space:nowrap; }
+    .hero { background:var(--blue); color:#fff; border-radius:21px; padding:clamp(21px,5vw,34px); }
+    .eyebrow { color:#f3dca8; font-size:.84rem; font-weight:750; }
+    h1 { margin:5px 0 8px; font-size:clamp(1.5rem,5vw,2.05rem); letter-spacing:-.04em; line-height:1.28; }
+    .hero p { margin:0; color:#e5ebf4; max-width:640px; }
+    .tabs { display:flex; gap:7px; margin:17px 0; padding:5px; border-radius:14px; background:#e9dfca; }
+    .tab { flex:1; padding:10px; border:0; border-radius:10px; background:transparent; color:#665746; font-weight:750; }
+    .tab[aria-selected="true"] { background:var(--paper); color:var(--blue); box-shadow:0 1px 3px #38230e18; }
+    .panel { border:1px solid var(--line); border-radius:19px; background:var(--paper); padding:clamp(16px,4vw,25px); box-shadow:0 8px 24px #4e35100a; }
+    .panel h2 { margin:0; font-size:1.18rem; letter-spacing:-.025em; }
+    .lead { margin:5px 0 18px; color:var(--muted); font-size:.91rem; }
+    .stage { display:inline-flex; align-items:center; gap:7px; margin-bottom:12px; color:var(--brand); font-size:.82rem; font-weight:800; }
+    .progress-track { height:7px; overflow:hidden; margin:0 0 19px; border-radius:99px; background:#eee7da; }
+    .progress-fill { height:100%; width:0; border-radius:99px; background:var(--brand); transition:width .2s ease; }
+    .question { margin:0 0 16px; font-size:1.12rem; font-weight:800; line-height:1.5; }
+    .question-sub { margin:-8px 0 14px; color:var(--muted); font-size:.86rem; }
+    .options { display:grid; gap:9px; }
+    .option { min-height:49px; padding:12px 14px; border:1.5px solid var(--line); border-radius:13px; background:#fffefa; color:var(--ink); text-align:left; font-weight:650; }
+    .option.selected { border-color:var(--blue); background:var(--blue-soft); }
+    .option.correct { border-color:#78ae8b; background:#edf7ef; color:#205f3c; }
+    .option.incorrect { border-color:#d6998f; background:#fff0ed; color:#8e332d; }
+    .feedback { min-height:26px; margin:12px 0 0; font-size:.9rem; font-weight:750; }
+    .feedback.good { color:var(--green); } .feedback.try { color:var(--red); }
+    .actions { display:flex; gap:10px; align-items:center; margin-top:16px; }
+    .primary,.secondary { min-height:47px; padding:10px 17px; border-radius:12px; font-weight:800; }
+    .primary { border:0; background:var(--brand); color:white; }
+    .primary:disabled { cursor:not-allowed; opacity:.45; }
+    .secondary { border:1px solid var(--line); background:white; color:var(--ink); }
+    .choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+    .term-choice { display:flex; align-items:center; gap:10px; min-height:56px; padding:12px; border:1.5px solid var(--line); border-radius:13px; background:#fffefa; text-align:left; font-weight:750; }
+    .term-choice[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); }
+    .box-check { display:grid; width:21px; height:21px; flex:none; place-items:center; border:1.5px solid #b8aa95; border-radius:6px; color:transparent; }
+    .term-choice[aria-pressed="true"] .box-check { border-color:var(--brand); background:var(--brand); color:white; }
+    .hint { margin:13px 0 0; color:var(--muted); font-size:.8rem; }
+    .explain { padding:17px; border:1px solid #d9e3f2; border-radius:15px; background:var(--blue-soft); }
+    .explain h3 { margin:0 0 6px; color:var(--blue); font-size:1.1rem; }
+    .explain p { margin:6px 0; }
+    .example { margin-top:12px; padding:12px; border-radius:11px; background:white; font-weight:700; }
+    .result-list,.rank-list { display:grid; gap:9px; margin:14px 0 0; padding:0; list-style:none; }
+    .result-item,.rank-item { display:grid; grid-template-columns:minmax(75px,.7fr) 1fr auto; align-items:center; gap:9px; padding:12px; border:1px solid var(--line); border-radius:12px; }
+    .term-name { font-weight:800; }
+    .result-detail { color:var(--muted); font-size:.82rem; }
+    .badge { justify-self:end; padding:4px 8px; border-radius:99px; background:#eee7da; font-size:.78rem; font-weight:800; white-space:nowrap; }
+    .badge.ok { background:#e5f3e8; color:#236441; } .badge.help { background:#fff0da; color:#8a551c; }
+    .rank-item { grid-template-columns:34px minmax(0,1fr) auto; }
+    .rank-item.check-row { grid-template-columns:minmax(0,1fr) auto; }
+    .rank-num { display:grid; width:30px; height:30px; place-items:center; border-radius:9px; background:var(--brand-soft); color:var(--brand); font-weight:850; }
+    .resource { margin-top:16px; padding:14px; border-radius:14px; background:var(--blue-soft); color:#34465f; }
+    .resource p { margin:4px 0 0; font-size:.87rem; }
+    .hidden { display:none !important; }
+    footer { margin-top:16px; text-align:center; color:var(--muted); font-size:.77rem; }
+    @media(max-width:540px) { .shell { width:min(100% - 22px,820px); padding-top:15px; } header { margin-bottom:14px; } .choice-grid { grid-template-columns:1fr; gap:7px; } .actions { align-items:stretch; flex-direction:column; } .actions button { width:100%; } .result-item { grid-template-columns:1fr auto; } .result-detail { grid-column:1 / -1; grid-row:2; } }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div><div class="brand">두잇위드</div><div class="module">문법 이해도 점검</div></div>
+    <span class="pill">중학교 1학년 · be동사</span>
+  </header>
+  <section class="hero">
+    <div class="eyebrow">용어와 문법 항목을 각각 점검</div>
+    <h1>어떤 내용을 점검할까요?</h1>
+    <p>용어 이해와 be동사 문법은 별도의 점검으로 진행합니다. 필요한 항목만 선택해 시작하세요.</p>
+  </section>
+  <nav class="tabs" aria-label="화면 선택">
+    <button class="tab" id="studentTab" aria-selected="true">학생 점검</button>
+    <button class="tab" id="teacherTab" aria-selected="false">선생님 현황</button>
+  </nav>
+  <section class="panel" id="studentPanel" aria-live="polite"></section>
+  <section class="panel hidden" id="teacherPanel">
+    <h2>설명 자료 보강 우선순위</h2>
+    <p class="lead">학생이 어렵다고 고른 용어의 누적 횟수입니다.</p>
+    <ol class="rank-list" id="ranking"></ol>
+    <div class="resource"><strong id="resourceTitle">학생의 선택이 모이면 우선순위를 보여드려요.</strong><p id="resourceCopy">순위가 높은 용어부터 쉬운 설명, 예문, 짧은 영상 자료를 보강할 수 있습니다.</p></div>
+    <p class="hint">현재는 이 브라우저에만 저장되는 시안입니다. 여러 기기·학생의 실제 집계는 추후 두잇위드 계정과 저장소에 연결해야 합니다.</p>
+  </section>
+  <footer>두잇위드 · 중1 문법 이해도 점검</footer>
+</main>
+<script>
+(() => {
+  const terms = [
+    { name:"주어", en:{q:'“Mina is kind.”에서 친절한 사람을 가리키는 말은?',o:["Mina","is","kind"],a:0}, ko:{q:'“누가?”를 알려주는 말이 주어예요. “민수가 웃어요.”에서 주어는?',o:["민수가","웃어요","웃어요?"],a:0}, explain:"주어는 문장에서 ‘누가?’ 또는 ‘무엇이?’를 알려주는 말이에요.", example:"민수가 웃어요. → ‘누가 웃어요?’ 민수가 주어예요.", practiceTerm:{q:'“고양이가 자요.”에서 주어는?',o:["고양이가","자요","문장 전체"],a:0}, practiceEn:{q:'“The dog is cute.”에서 주어는?',o:["The dog","is","cute"],a:0} },
+    { name:"동사", en:{q:'“They are ready.”에서 상태를 나타내는 동사는?',o:["They","are","ready"],a:1}, ko:{q:"동사는 어떤 말을 가리키나요?",o:["누구인지 가리키는 말","움직임이나 상태를 나타내는 말","여럿임을 나타내는 말"],a:1}, explain:"동사는 주어의 움직임이나 상태를 나타내요. am, are, is도 상태를 나타내는 동사예요.", example:"They are ready. → are가 ‘준비된 상태’를 이어 줘요.", practiceTerm:{q:'“나는 학생이다.”에서 상태를 이어 주는 말은?',o:["나는","이다","학생"],a:1}, practiceEn:{q:'“I am at home.”에서 동사는?',o:["I","am","home"],a:1} },
+    { name:"인칭", en:{q:'“I / you / he” 중 말하는 사람도 듣는 사람도 아닌 사람은?',o:["I","you","he"],a:2}, ko:{q:"‘인칭’은 무엇을 구분하는 말인가요?",o:["말하는 사람·듣는 사람·그 밖의 사람","하나·여럿","평서문·질문"],a:0}, explain:"인칭은 누가 말하는지 구분해요. I는 말하는 사람, you는 듣는 사람, he·she·it은 그 밖의 사람이에요.", example:"I am / You are / He is → 주어의 인칭에 따라 be동사가 달라져요.", practiceTerm:{q:'듣는 사람을 가리키는 인칭은?',o:["1인칭","2인칭","3인칭"],a:1}, practiceEn:{q:'“You are my friend.”의 You는 몇 인칭인가요?',o:["1인칭","2인칭","3인칭"],a:1} },
+    { name:"단수·복수", en:{q:'“The books ___ new.”에 알맞은 말은?',o:["is","are","am"],a:1}, ko:{q:"단수와 복수의 차이는 무엇인가요?",o:["사람인지 사물인지","하나인지 둘 이상인지","현재인지 과거인지"],a:1}, explain:"단수는 하나, 복수는 둘 이상이에요. be동사는 주어가 단수인지 복수인지에 따라 달라질 수 있어요.", example:"The book is new. (하나) / The books are new. (여러 개)", practiceTerm:{q:'‘학생들’은 단수와 복수 중 어느 쪽인가요?',o:["단수","복수","둘 다 가능"],a:1}, practiceEn:{q:'“The students ___ here.”에 알맞은 말은?',o:["is","are","am"],a:1} },
+    { name:"긍정문", en:{q:'“She is busy.”는 어떤 내용의 문장인가요?',o:["그녀가 바쁘다고 말해요","그녀가 바쁘지 않다고 말해요","그녀가 바쁜지 물어봐요"],a:0}, ko:{q:"긍정문은 어떤 문장인가요?",o:["무엇이 그렇다고 말하는 문장","무엇이 아니라고 말하는 문장","무엇인지 묻는 문장"],a:0}, explain:"긍정문은 어떤 사실이나 상태가 그렇다고 말하는 문장이에요. 부정 표현 not이 들어간 부정문과 구분해요.", example:"She is busy. → 그녀는 바빠요. (긍정문)", practiceTerm:{q:'다음 중 긍정문은?',o:["동생은 친절해요.","동생은 친절하지 않아요.","동생은 친절한가요?"],a:0}, practiceEn:{q:'다음 중 긍정문은?',o:["We are ready.","We are not ready.","Are we ready?"],a:0} },
+    { name:"부정문", en:{q:'“I am not late.”에서 ‘늦지 않다’는 뜻을 만드는 말은?',o:["I","am","not"],a:2}, ko:{q:"부정문은 어떤 문장인가요?",o:["무엇이 그렇다고 말하는 문장","무엇이 아니거나 그렇지 않다고 말하는 문장","무엇인지 묻는 문장"],a:1}, explain:"부정문은 무엇이 아니거나 그렇지 않다고 말해요. be동사 뒤에 not을 붙여 만들 수 있어요.", example:"I am late. → I am not late. (나는 늦지 않았어요.)", practiceTerm:{q:'“그는 피곤하지 않다”와 같은 뜻은?',o:["그는 피곤하다.","그는 피곤하지 않다.","그는 피곤한가?"],a:1}, practiceEn:{q:'“They are students.”를 부정문으로 바꾸면?',o:["They not are students.","They are not students.","Are they not students?"],a:1} },
+    { name:"의문문", en:{q:'“Are you okay?”는 어떤 문장인가요?',o:["괜찮다고 말하는 문장","괜찮지 않다고 말하는 문장","괜찮은지 묻는 문장"],a:2}, ko:{q:"의문문은 어떤 문장인가요?",o:["무엇이 그렇다고 말하는 문장","무엇이 아니라고 말하는 문장","무엇인지 물어보는 문장"],a:2}, explain:"의문문은 상대에게 무언가를 물어보는 문장이에요. be동사 의문문은 보통 be동사를 주어 앞에 놓아요.", example:"You are okay. → Are you okay?", practiceTerm:{q:'다음 중 질문하는 문장은?',o:["그녀는 집에 있어요.","그녀는 집에 있지 않아요.","그녀는 집에 있나요?"],a:2}, practiceEn:{q:'“They are tired.”를 의문문으로 바꾸면?',o:["They are tired?","Are they tired?","Not are they tired?"],a:1} }
+  ];
+  const KEY="doitwith.grammarCheck.v2";
+  const $=id=>document.getElementById(id);
+  let votes={}; try { votes=JSON.parse(localStorage.getItem(KEY+".votes")||"{}"); } catch {}
+  const state={ phase:"intro", module:null, index:0, answers:{en:{},ko:{},practiceKo:{},practiceEn:{}}, picked:new Set(), focus:[], learnIndex:0, response:null };
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function saveVote() { try { localStorage.setItem(KEY+".votes",JSON.stringify(votes)); } catch {} }
+  function showPhase() { $("studentTab").setAttribute("aria-selected","true"); $("teacherTab").setAttribute("aria-selected","false"); $("studentPanel").classList.remove("hidden"); $("teacherPanel").classList.add("hidden"); }
+  function progress(label,current,total) { const pct=total?Math.round(current/total*100):0; return `<div class="stage">${esc(label)} <span>${current} / ${total}</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`; }
+  function intro() {
+    const termGroups=[
+      {id:"roles",title:"문장 속 역할",summary:"주어 · 서술어 · 목적어 · 보어 · 관형어 · 부사어 · 독립어",ids:[0]},
+      {id:"kinds",title:"단어의 종류",summary:"명사 · 대명사 · 동사 · 형용사 · 부사 · 전치사 · 접속사 · 감탄사 · 한정사(관사·지시사 등)",ids:[1]},
+      {id:"subjectInfo",title:"주어의 정보",summary:"인칭 · 단수/복수 · 인칭대명사 형태",ids:[2,3]},
+      {id:"sentenceKinds",title:"문장의 종류",summary:"평서문 · 의문문 · 명령문 · 청유문 · 감탄문",ids:[]},
+      {id:"sentenceForms",title:"문장의 표현",summary:"긍정문 · 부정문 · 의문문",ids:[]}
+    ];
+    const row=(title,summary,button,id,disabled=false)=>`<div class="rank-item check-row"><span><strong>${title}</strong><br><span class="result-detail">${summary}</span></span><button class="secondary" ${id?`id="${id}"`:""} ${disabled?"disabled":""} style="min-height:40px;padding:7px 13px">${button}</button></div>`;
+    $("studentPanel").innerHTML=`<h2>학생 점검</h2><p class="lead">원하는 항목을 골라 각각 따로 점검해요.</p>
+      <section class="explain"><h3>1. 용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>
+      <section class="explain" style="margin-top:12px"><h3>2. 문법 적용</h3><div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#fffefa"><strong>동사</strong><span class="question-sub" style="display:block;margin-top:3px">동사의 형태를 바꾸고 문장에 사용하는 방법</span><div class="rank-list" style="margin-top:9px;padding-left:12px;border-left:3px solid #e3d8c4">${row("be동사 활용","am · is · are · 긍정문 · 부정문 · 의문문","점검","check-be")}${row("일반동사 활용","추후 추가","준비 중",null,true)}</div></div></section>`;
+    termGroups.forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;renderQuestion("ko");});
+    $("check-be").onclick=()=>{ resetModule("be"); renderQuestion("en"); };
+  }
+  function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
+  function renderQuestion(phase,practice=false) {
+    state.phase=phase; state.response=null;
+    const bank=practice?(phase==="practiceKo"?(state.module==="terms"?"practiceTerm":"practiceKo"):"practiceEn"):phase;
+    const questionId=state.phase==="practiceKo"||state.phase==="practiceEn"?state.focus[state.learnIndex]:(state.module==="terms"&&phase==="ko"?state.termIds[state.index]:state.index);
+    const item=terms[questionId];
+    const q=item[bank]; const baselineTotal=state.module==="terms"?state.termIds.length:terms.length; const total=phase==="en"||phase==="ko"?baselineTotal:state.focus.length;
+    const idx=phase==="en"||phase==="ko"?state.index:state.learnIndex;
+    const heading=phase==="en"?"be동사 사전 점검":phase==="ko"?"용어 이해도 점검":phase==="practiceKo"?"한글 용어 재점검":"be동사 새 문장 적용";
+    const explain=phase==="en"||phase==="ko";
+    $("studentPanel").innerHTML=`${progress(heading,idx+1,total)}<h2 class="question">${esc(q.q)}</h2>${phase==="en"||phase==="practiceEn"?`<p class="question-sub">관련 개념: ${esc(item.name)}</p>`:""}<div class="options" id="options">${q.o.map((option,i)=>`<button class="option" type="button" data-index="${i}">${esc(option)}</button>`).join("")}</div><p class="feedback" id="feedback" aria-live="polite"></p><div class="actions"><button class="primary" id="next" disabled>${explain?"다음":"확인하고 계속"}</button></div>`;
+    $("options").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+      if(state.response!==null)return;
+      const chosen=Number(btn.dataset.index); state.response=chosen;
+      const answerKey=phase; const answerIndex=terms.indexOf(item);
+      state.answers[answerKey][answerIndex]=chosen===q.a;
+      $("options").querySelectorAll("button").forEach(b=>{b.disabled=true; if(Number(b.dataset.index)===q.a)b.classList.add("correct"); else if(Number(b.dataset.index)===chosen)b.classList.add("incorrect");});
+      if(!explain) { const fb=$("feedback"); fb.textContent=chosen===q.a?"맞았어요.":`정답은 ‘${q.o[q.a]}’예요. 설명을 다시 살펴봐요.`; fb.className=`feedback ${chosen===q.a?"good":"try"}`; }
+      $("next").disabled=false;
+    });
+    $("next").onclick=()=>advance(phase,explain);
+  }
+  function advance(phase,baseline) {
+    if(baseline) {
+      state.index++;
+      const phaseTotal=state.module==="terms"?state.termIds.length:terms.length;
+      if(state.index<phaseTotal){renderQuestion(phase);return;}
+      state.index=0;
+      if(phase==="en"&&state.module==="be"){renderSelfReport();return;}
+      if(phase==="ko"&&state.module==="terms"){renderSelfReport();return;}
+      return;
+    }
+    if(phase==="practiceKo"&&state.module==="terms"){state.learnIndex++;if(state.learnIndex<state.focus.length){renderLesson();return;}finish();return;}
+    if(phase==="practiceKo"&&state.module==="be"){renderQuestion("practiceEn",true);return;}
+    if(phase==="practiceEn"){state.learnIndex++;if(state.learnIndex<state.focus.length){renderLesson();return;}finish();return;}
+  }
+  function renderSelfReport() {
+    state.phase="self";
+    const isTerms=state.module==="terms";
+    const options=isTerms?terms.map((t,i)=>({label:t.name,indices:[i]})).filter(item=>state.termIds.includes(item.indices[0])):[
+      {label:"주어에 맞는 am · is · are",indices:[0,1,2,3]},
+      {label:"be동사 긍정문",indices:[4]},
+      {label:"be동사 부정문",indices:[5]},
+      {label:"be동사 의문문",indices:[6]}
+    ];
+    $("studentPanel").innerHTML=`<h2>${isTerms?"어떤 용어가 헷갈렸나요?":"be동사에서 어떤 부분이 헷갈렸나요?"}</h2><p class="lead">문제 결과와 관계없이, 스스로 어렵게 느끼는 항목을 골라 주세요.</p><div class="choice-grid" id="selfChoices">${options.map((o,i)=>`<button class="term-choice" aria-pressed="false" data-i="${i}"><span class="box-check">✓</span>${esc(o.label)}</button>`).join("")}</div><p class="hint">고른 내용은 문제 결과와 별도로 기록해 선생님이 함께 살펴볼 수 있어요.</p><div class="actions"><button id="submitSelf" class="primary">선택하고 계속</button></div>`;
+    $("selfChoices").querySelectorAll("button").forEach(btn=>btn.onclick=()=>{const group=options[Number(btn.dataset.i)].indices;const all=group.every(i=>state.picked.has(i));group.forEach(i=>all?state.picked.delete(i):state.picked.add(i));btn.setAttribute("aria-pressed",String(!all));});
+    $("submitSelf").onclick=()=>{
+      if(state.module==="terms"){state.picked.forEach(i=>{votes[terms[i].name]=(Number(votes[terms[i].name])||0)+1;});saveVote();}
+      const baseline=state.module==="terms"?"ko":"en";
+      const scope=state.module==="terms"?state.termIds:terms.map((_,i)=>i);
+      state.focus=scope.filter(i=>!state.answers[baseline][i]||state.picked.has(i));
+      state.learnIndex=0;
+      if(state.focus.length)renderLesson();else finish();
+    };
+  }
+  function renderLesson() {
+    const i=state.focus[state.learnIndex], t=terms[i]; state.phase="lesson";
+    $("studentPanel").innerHTML=`${progress("쉬운 설명과 예시",state.learnIndex+1,state.focus.length)}<h2>${esc(t.name)}를 다시 살펴봐요</h2><div class="explain"><h3>${esc(t.name)}</h3><p>${esc(t.explain)}</p><div class="example">${esc(t.example)}</div></div><p class="hint">${state.module==="terms"?"한글 문제로 이 용어의 뜻을 다시 확인해요.":"새로운 be동사 문제에 적용해 볼게요."}</p><div class="actions"><button id="toKo" class="primary">확인 문제 풀기</button></div>`;
+    $("toKo").textContent=state.module==="terms"?"한글 용어 문제로 다시 확인":"be동사 영어 문제로 다시 확인";
+    $("toKo").onclick=()=>state.module==="terms"?renderQuestion("practiceKo",true):renderQuestion("practiceEn",true);
+  }
+  function finish() {
+    state.phase="result";
+    let title, rows;
+    if(state.module==="terms") {
+      title="1. 용어 이해";
+      rows=state.termIds.map(i=>{const t=terms[i],ko=state.answers.ko[i],checked=state.focus.includes(i),understood=checked?state.answers.practiceKo[i]===true:ko;const status=checked&&understood?"이해 확인":understood?"확인됨":"보완 필요";return `<li class="result-item"><span class="term-name">${esc(t.name)}</span><span class="result-detail">한글 뜻 확인 ${understood?"완료":"필요"}${state.picked.has(i)?" · 학생이 헷갈린다고 선택":""}</span><span class="badge ${understood?"ok":"help"}">${status}</span></li>`;}).join("");
+      title=`용어 이해 · ${esc(state.termGroup)}`;
+    } else {
+      title="2. 문법 이해 · be동사";
+      const topics=[{name:"주어에 맞는 am · is · are",ids:[0,1,2,3]},{name:"긍정문",ids:[4]},{name:"부정문",ids:[5]},{name:"의문문",ids:[6]}];
+      rows=topics.map(topic=>{const initial=topic.ids.every(i=>state.answers.en[i]===true),needed=topic.ids.filter(i=>state.focus.includes(i)),retested=needed.length===0||needed.every(i=>state.answers.practiceEn[i]===true),status=initial&&needed.length===0?"확인됨":retested?"이해 확인":"더 연습 필요";return `<li class="result-item"><span class="term-name">${esc(topic.name)}</span><span class="result-detail">사전 점검 ${topic.ids.filter(i=>state.answers.en[i]).length}/${topic.ids.length}${needed.length?` · 재점검 ${needed.filter(i=>state.answers.practiceEn[i]).length}/${needed.length}`:""}</span><span class="badge ${retested?"ok":"help"}">${status}</span></li>`;}).join("");
+    }
+    $("studentPanel").innerHTML=`<h2>점검 결과</h2><p class="lead">이번에 선택한 항목만 정리했어요.</p><h3 style="margin:18px 0 8px">${title}</h3><ul class="result-list">${rows}</ul><div class="actions"><button id="again" class="primary">같은 항목 다시 점검</button><button id="backMenu" class="secondary">점검 항목 선택</button></div><p class="hint">한 번의 결과만으로 완전한 숙달을 단정하지 않습니다.</p>`;
+    $("again").onclick=()=>{const module=state.module,termIds=[...state.termIds],termGroup=state.termGroup;resetModule(module);if(module==="terms"){state.termIds=termIds;state.termGroup=termGroup;renderQuestion("ko");}else renderQuestion("en");};
+    $("backMenu").onclick=()=>{resetModule(null);intro();};
+  }
+  function renderRanking() {
+    const ordered=terms.map((t,i)=>({t,i,count:Number(votes[t.name])||0})).sort((a,b)=>b.count-a.count||a.i-b.i);
+    $("ranking").innerHTML=ordered.map(({t,i,count},rank)=>`<li class="rank-item"><span class="rank-num">${rank+1}</span><span><strong>${esc(t.name)}</strong><br><span class="result-detail">${esc(t.explain)}</span></span><strong>${count}회 선택</strong></li>`).join("");
+    const top=ordered.find(x=>x.count>0);
+    $("resourceTitle").textContent=top?`우선 보강 용어: ${top.t.name}`:"학생의 선택이 모이면 우선순위를 보여드려요.";
+    $("resourceCopy").textContent=top?`‘${top.t.name}’의 쉬운 설명, 예문, 짧은 영상을 먼저 준비해 보세요.`:"현재는 이 브라우저에 저장된 선택만 집계합니다.";
+  }
+  $("studentTab").onclick=showPhase;
+  $("teacherTab").onclick=()=>{$("studentTab").setAttribute("aria-selected","false");$("teacherTab").setAttribute("aria-selected","true");$("studentPanel").classList.add("hidden");$("teacherPanel").classList.remove("hidden");renderRanking();};
+  intro();renderRanking();
+})();
+</script>
+</body>
+</html>
