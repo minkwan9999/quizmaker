@@ -123,10 +123,8 @@
     ];
     const row=(title,summary,button,id,disabled=false)=>`<div class="rank-item check-row"><span><strong>${title}</strong><br><span class="result-detail">${summary}</span></span><button class="secondary" ${id?`id="${id}"`:""} ${disabled?"disabled":""} style="min-height:40px;padding:7px 13px">${button}</button></div>`;
     $("studentPanel").innerHTML=`<h2>학생 점검</h2><p class="lead">원하는 항목을 골라 각각 따로 점검해요.</p>
-      <section class="explain"><h3>1. 용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>
-      <section class="explain" style="margin-top:12px"><h3>2. 문법 적용</h3><div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#fffefa"><strong>동사</strong><span class="question-sub" style="display:block;margin-top:3px">동사의 형태를 바꾸고 문장에 사용하는 방법</span><div class="rank-list" style="margin-top:9px;padding-left:12px;border-left:3px solid #e3d8c4">${row("be동사 활용","am · is · are · 긍정문 · 부정문 · 의문문","점검","check-be")}${row("일반동사 활용","추후 추가","준비 중",null,true)}</div></div></section>`;
-    termGroups.forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;renderQuestion("ko");});
-    $("check-be").onclick=()=>{ resetModule("be"); renderQuestion("en"); };
+      <section class="explain"><h3>용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>`;
+    termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;renderQuestion("ko");});
   }
   function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
   function renderQuestion(phase,practice=false) {
