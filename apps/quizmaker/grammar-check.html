@@ -49,6 +49,9 @@
     .role-guide-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
     .role-guide-item { min-height:43px; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:#fffefa; color:var(--ink); font-weight:750; }
     .role-guide-item[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); color:var(--brand); }
+    .role-examples { display:grid; gap:7px; margin:12px 0 0; padding:0; list-style:none; }
+    .role-examples li { padding:10px 11px; border-radius:10px; background:#fff; font-weight:700; }
+    .more-examples { margin-top:10px; padding:7px 0; border:0; background:transparent; color:var(--brand); font-weight:800; }
     .box-check { display:grid; width:21px; height:21px; flex:none; place-items:center; border:1.5px solid #b8aa95; border-radius:6px; color:transparent; }
     .term-choice[aria-pressed="true"] .box-check { border-color:var(--brand); background:var(--brand); color:white; }
     .hint { margin:13px 0 0; color:var(--muted); font-size:.8rem; }
@@ -124,20 +127,21 @@
     });
   }
   const roleGuides=[
-    {name:"주어",example:"민수가 웃어요. → 누가 웃나요? ‘민수가’",explain:"문장에서 누가 행동하거나 어떤 상태인지 알려주는 말이에요. 사람뿐 아니라 사물이나 생각도 주어가 될 수 있어요."},
-    {name:"서술어",example:"민수가 웃어요. → 주어가 무엇을 하나요? ‘웃어요’",explain:"주어가 무엇을 하는지, 어떤 상태인지 말해 주는 부분이에요. 보통 동사나 형용사가 중심이 돼요."},
-    {name:"목적어",example:"민수가 책을 읽어요. → 무엇을 읽나요? ‘책을’",explain:"행동이 향하는 대상이 되는 말이에요. ‘무엇을?’ 또는 ‘누구를?’에 답하는 경우가 많아요."},
-    {name:"보어",example:"민수는 선생님이 되었어요. → 무엇이 되었나요? ‘선생님이’",explain:"‘되다’나 ‘아니다’와 같은 서술어의 뜻을 보충해 주는 말이에요."},
-    {name:"관형어",example:"예쁜 꽃이 피었어요. → 어떤 꽃인가요? ‘예쁜’",explain:"뒤에 오는 명사나 대명사가 어떤 것인지 꾸며 주는 말이에요."},
-    {name:"부사어",example:"민수가 빨리 달려요. → 어떻게 달리나요? ‘빨리’",explain:"동사나 형용사, 또는 문장 전체의 뜻을 더 자세하게 꾸며 주는 말이에요."},
-    {name:"독립어",example:"아, 꽃이 피었어요. → 다른 말과 직접 이어지지 않는 ‘아’",explain:"문장의 다른 성분과 문법적으로 직접 이어지지 않고, 부름이나 느낌 등을 나타내는 말이에요."}
+    {name:"주어",examples:["민수가 웃어요. → 누가 웃나요? ‘민수가’","꽃이 피었어요. → 무엇이 피었나요? ‘꽃이’","고양이가 자요. → 누가 자나요? ‘고양이가’"],explain:"문장에서 누가 행동하거나 어떤 상태인지 알려주는 말이에요. 사람뿐 아니라 사물이나 생각도 주어가 될 수 있어요."},
+    {name:"서술어",examples:["민수가 웃어요. → 민수가 어떻게 해요? ‘웃어요’","꽃이 예뻐요. → 꽃이 어떤가요? ‘예뻐요’","민수가 책을 읽어요. → 민수가 무엇을 해요? ‘읽어요’"],explain:"주어가 무엇을 하는지, 어떤 상태인지 말해 주는 부분이에요. 보통 동사나 형용사가 중심이 돼요."},
+    {name:"목적어",examples:["민수가 책을 읽어요. → 무엇을 읽나요? ‘책을’","지수가 동생을 도와요. → 누구를 돕나요? ‘동생을’","나는 음악을 들어요. → 무엇을 듣나요? ‘음악을’"],explain:"행동이 향하는 대상이 되는 말이에요. ‘무엇을?’ 또는 ‘누구를?’에 답하는 경우가 많아요."},
+    {name:"보어",examples:["민수는 의사가 되었어요. → 무엇이 되었나요? ‘의사가’","준호는 학생이 아니에요. → 무엇이 아닌가요? ‘학생이’","그곳은 학교가 아니에요. → 무엇이 아닌가요? ‘학교가’"],explain:"‘되다’나 ‘아니다’와 같은 서술어의 뜻을 보충해 주는 말이에요."},
+    {name:"관형어",examples:["예쁜 꽃이 피었어요. → 어떤 꽃인가요? ‘예쁜’","새 가방을 샀어요. → 어떤 가방인가요? ‘새’","내가 읽은 책이 재미있어요. → 어떤 책인가요? ‘내가 읽은’"],explain:"뒤에 오는 명사나 대명사가 어떤 것인지 꾸며 주는 말이에요."},
+    {name:"부사어",examples:["민수가 빨리 달려요. → 어떻게 달리나요? ‘빨리’","동생이 학교에 가요. → 어디에 가나요? ‘학교에’","꽃이 정말 예뻐요. → 얼마나 예쁜가요? ‘정말’"],explain:"동사나 형용사, 또는 문장 전체의 뜻을 더 자세하게 꾸며 주는 말이에요."},
+    {name:"독립어",examples:["아, 꽃이 피었어요. → 느낌을 나타내는 ‘아’","민수야, 이리 와. → 부르는 말 ‘민수야’","네, 알겠어요. → 대답하는 말 ‘네’"],explain:"문장의 다른 성분과 문법적으로 직접 이어지지 않고, 부름이나 느낌 등을 나타내는 말이에요."}
   ];
   function renderRoleGuide() {
     const selected=roleGuides.find(item=>item.name===state.roleSelected)||null;
     const ready=selected?.name==="주어";
-    $("studentPanel").innerHTML=`${workflowNav(0,false,ready)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><div class="example">${selected.example}</div></section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
+    $("studentPanel").innerHTML=`${workflowNav(0,false,ready)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><ul class="role-examples"><li>${selected.examples[0]}</li>${state.roleExamplesOpen?selected.examples.slice(1).map(example=>`<li>${example}</li>`).join(""):""}</ul>${selected.examples.length>1?`<button type="button" class="more-examples" id="toggleRoleExamples" aria-expanded="${state.roleExamplesOpen}">${state.roleExamplesOpen?"예시 접기":"예시 더 보기"}</button>`:""}</section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
     bindWorkflowNav(0,false,ready?()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");}:null);
-    $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;renderRoleGuide();});
+    $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;state.roleExamplesOpen=false;renderRoleGuide();});
+    if(selected&&selected.examples.length>1)$("toggleRoleExamples").onclick=()=>{state.roleExamplesOpen=!state.roleExamplesOpen;renderRoleGuide();};
   }
   function intro() {
     const termGroups=[
