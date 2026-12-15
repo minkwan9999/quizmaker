@@ -105,7 +105,7 @@
   const KEY="doitwith.grammarCheck.v2";
   const $=id=>document.getElementById(id);
   let votes={}; try { votes=JSON.parse(localStorage.getItem(KEY+".votes")||"{}"); } catch {}
-  const state={ phase:"intro", module:null, index:0, answers:{en:{},ko:{},practiceKo:{},practiceEn:{}}, picked:new Set(), focus:[], learnIndex:0, response:null, reviewing:false };
+  const state={ phase:"intro", module:null, index:0, answers:{en:{},ko:{},practiceKo:{},practiceEn:{}}, picked:new Set(), focus:[], learnIndex:0, response:null, reviewing:false, roleSelected:null, roleCheckSelected:null, roleCheckIndex:0, roleCheckResponses:{}, roleCheckDone:{}, roleProblemResponse:null };
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function saveVote() { try { localStorage.setItem(KEY+".votes",JSON.stringify(votes)); } catch {} }
   function progress(label,current,total) { const pct=total?Math.round(current/total*100):0; return `<div class="stage">${esc(label)} <span>${current} / ${total}</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`; }
@@ -120,11 +120,11 @@
       if(target===step+1&&onNext){onNext();return;}
       if(target>=step)return;
       state.index=0; state.learnIndex=0;
-      if(target===0)renderLesson(reviewing);
+      if(target===0)state.module==="terms"&&state.termGroup==="문장 속 역할"?renderRoleGuide():renderLesson(reviewing);
       else if(target===1)reviewing?renderQuestion("practiceKo",true):state.module==="terms"&&state.termGroup==="문장 속 역할"?renderTermCheckMenu():renderQuestion("ko");
-      else if(target===2)renderQuestion(reviewing?"practiceEn":"en",reviewing);
+      else if(target===2)state.module==="terms"&&state.termGroup==="문장 속 역할"?renderRoleProblem():renderQuestion(reviewing?"practiceEn":"en",reviewing);
       else if(reviewing)finish();
-      else renderMatchReport();
+      else state.module==="terms"&&state.termGroup==="문장 속 역할"?renderRoleMatchReport():renderMatchReport();
     });
   }
   const roleGuides=[
@@ -136,6 +136,66 @@
     {name:"부사어",examples:["민수가 빨리 달려요. → 어떻게 달리나요? ‘빨리’","동생이 학교에 가요. → 어디에 가나요? ‘학교에’","꽃이 정말 예뻐요. → 얼마나 예쁜가요? ‘정말’","우리는 아침에 만나요. → 언제 만나요? ‘아침에’","강아지가 힘차게 꼬리를 흔들어요. → 어떻게 흔들어요? ‘힘차게’"],explain:"동사나 형용사, 또는 문장 전체의 뜻을 더 자세하게 꾸며 주는 말이에요."},
     {name:"독립어",examples:["아, 꽃이 피었어요. → 느낌을 나타내는 ‘아’","민수야, 이리 와. → 부르는 말 ‘민수야’","네, 알겠어요. → 대답하는 말 ‘네’","와, 정말 멋지다! → 감탄하는 말 ‘와’","얘들아, 수업을 시작하자. → 부르는 말 ‘얘들아’"],explain:"문장의 다른 성분과 문법적으로 직접 이어지지 않고, 부름이나 느낌 등을 나타내는 말이에요."}
   ];
+  const roleCheckBank={
+    "주어":[
+      {q:"‘토끼가 깡충 뛰어요.’에서 누가 뛰나요?",o:["토끼가","깡충","뛰어요"],a:0},
+      {q:"‘창문이 열렸어요.’에서 무엇이 열렸나요?",o:["열렸어요","창문이","문장 전체"],a:1},
+      {q:"‘민수는 책을 읽어요.’에서 누가 읽나요?",o:["책을","읽어요","민수는"],a:2},
+      {q:"‘나는 피곤해요.’에서 누가 피곤한가요?",o:["피곤해요","나는","피곤"],a:1},
+      {q:"‘눈이 내려요.’에서 무엇이 내리나요?",o:["내려요","눈이","눈을"],a:1}
+    ],
+    "서술어":[
+      {q:"‘민수가 웃어요.’에서 주어가 무엇을 하나요?",o:["민수가","웃어요","주어"],a:1},
+      {q:"‘꽃이 예뻐요.’에서 꽃이 어떤가요?",o:["꽃이","예뻐요","예쁜"],a:1},
+      {q:"‘엄마가 요리해요.’에서 엄마가 무엇을 하나요?",o:["엄마가","요리해요","요리를"],a:1},
+      {q:"‘아기가 울어요.’에서 아기가 무엇을 하나요?",o:["아기가","울어요","아기를"],a:1},
+      {q:"‘버스가 도착했어요.’에서 버스가 어떻게 되었나요?",o:["버스가","도착했어요","도착을"],a:1}
+    ],
+    "목적어":[
+      {q:"‘준호가 우유를 마셔요.’에서 무엇을 마시나요?",o:["준호가","우유를","마셔요"],a:1},
+      {q:"‘누나가 음악을 들어요.’에서 무엇을 듣나요?",o:["누나가","들어요","음악을"],a:2},
+      {q:"‘아이가 공을 던져요.’에서 무엇을 던지나요?",o:["아이가","공을","던져요"],a:1},
+      {q:"‘나는 편지를 써요.’에서 무엇을 쓰나요?",o:["나는","써요","편지를"],a:2},
+      {q:"‘강아지가 간식을 먹어요.’에서 무엇을 먹나요?",o:["강아지가","간식을","먹어요"],a:1}
+    ],
+    "보어":[
+      {q:"‘민수는 의사가 되었어요.’에서 ‘되다’의 뜻을 보충하는 말은?",o:["민수는","의사가","되었어요"],a:1},
+      {q:"‘나는 의사가 아니에요.’에서 ‘아니다’의 뜻을 보충하는 말은?",o:["나는","아니에요","의사가"],a:2},
+      {q:"‘저것은 책이 아니에요.’에서 보어는?",o:["저것은","책이","아니에요"],a:1},
+      {q:"‘언니는 선생님이 되었어요.’에서 보어는?",o:["언니는","되었어요","선생님이"],a:2},
+      {q:"‘그 사람은 의사가 아니다.’에서 보어는?",o:["그 사람은","의사가","아니다"],a:1}
+    ],
+    "관형어":[
+      {q:"‘새 책을 샀어요.’에서 어떤 책인지 알려주는 말은?",o:["새","책을","샀어요"],a:0},
+      {q:"‘예쁜 꽃이 피었어요.’에서 ‘꽃’을 꾸미는 말은?",o:["꽃이","피었어요","예쁜"],a:2},
+      {q:"‘작은 새가 날아요.’에서 어떤 새인지 알려주는 말은?",o:["새가","작은","날아요"],a:1},
+      {q:"‘세 명이 왔어요.’에서 사람 수를 꾸며주는 말은?",o:["세","명이","왔어요"],a:0},
+      {q:"‘내가 만든 쿠키가 맛있어요.’에서 어떤 쿠키인지 알려주는 말은?",o:["쿠키가","맛있어요","내가 만든"],a:2}
+    ],
+    "부사어":[
+      {q:"‘민수가 빨리 달려요.’에서 어떻게 달리는지 알려주는 말은?",o:["민수가","빨리","달려요"],a:1},
+      {q:"‘동생이 학교에 가요.’에서 어디에 가는지 알려주는 말은?",o:["동생이","가요","학교에"],a:2},
+      {q:"‘꽃이 정말 예뻐요.’에서 예쁜 정도를 꾸며주는 말은?",o:["꽃이","정말","예뻐요"],a:1},
+      {q:"‘우리는 아침에 만나요.’에서 언제 만나는지 알려주는 말은?",o:["우리는","아침에","만나요"],a:1},
+      {q:"‘강아지가 힘차게 꼬리를 흔들어요.’에서 어떻게 흔드는지 알려주는 말은?",o:["강아지가","꼬리를","힘차게"],a:2}
+    ],
+    "독립어":[
+      {q:"‘아, 꽃이 피었어요.’에서 느낌을 나타내는 독립어는?",o:["꽃이","아","피었어요"],a:1},
+      {q:"‘민수야, 이리 와.’에서 부르는 말은?",o:["이리","와","민수야"],a:2},
+      {q:"‘네, 알겠어요.’에서 대답하는 말은?",o:["네","알겠어요","말은"],a:0},
+      {q:"‘와, 정말 멋지다!’에서 감탄하는 말은?",o:["정말","멋지다","와"],a:2},
+      {q:"‘얘들아, 수업을 시작하자.’에서 부르는 말은?",o:["수업을","얘들아","시작하자"],a:1}
+    ]
+  };
+  const roleApplications={
+    "주어":{q:"‘Mina reads a book.’에서 누가 책을 읽나요?",o:["Mina","reads","a book"],a:0},
+    "서술어":{q:"‘The baby is sleeping.’에서 주어가 무엇을 하는지 말해주는 부분은?",o:["The baby","is sleeping","sleeping baby"],a:1},
+    "목적어":{q:"‘Tom likes music.’에서 Tom이 좋아하는 것은?",o:["Tom","likes","music"],a:2},
+    "보어":{q:"‘Mia is a student.’에서 Mia가 어떤 사람인지 설명하는 말은?",o:["Mia","is","a student"],a:2},
+    "관형어":{q:"‘I have a red bag.’에서 가방의 색을 설명하는 말은?",o:["have","red","bag"],a:1},
+    "부사어":{q:"‘She runs quickly.’에서 어떻게 달리는지 알려주는 말은?",o:["She","runs","quickly"],a:2},
+    "독립어":{q:"‘Oh, it is cold.’에서 느낌을 나타내며 문장과 독립된 말은?",o:["Oh","it","cold"],a:0}
+  };
   function renderRoleGuide() {
     const selected=roleGuides.find(item=>item.name===state.roleSelected)||null;
     $("studentPanel").innerHTML=`${workflowNav(0,false,true)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><ul class="role-examples">${selected.examples.map(example=>`<li>${example}</li>`).join("")}</ul></section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
@@ -143,20 +203,41 @@
     $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;state.roleExamplesOpen=false;renderRoleGuide();});
   }
   function renderTermCheckMenu() {
-    const prepared=roleGuides.filter(item=>item.name==="주어");
-    const selected=prepared.find(item=>item.name===state.roleCheckSelected)||null;
-    const readyIds=[0];
-    const complete=readyIds.every(i=>state.answers.ko[i]!==undefined);
-    const q=terms[0].ko, answered=state.answers.ko[0]!==undefined, correct=state.answers.ko[0]===true;
-    const startProblemSolving=()=>{state.termIds=[...readyIds];state.focus=[...readyIds];state.index=0;state.learnIndex=0;state.reviewing=false;renderQuestion("en");};
-    $("studentPanel").innerHTML=`${workflowNav(1,false,complete)}<h2>문장 속 역할 이해도 점검</h2><p class="lead">점검할 역할을 누르세요. 준비 중인 항목은 문항이 준비되면 이용할 수 있어요.</p><div class="role-guide-list">${roleGuides.map(item=>{const isReady=item.name==="주어";return `<button type="button" class="role-guide-item" data-check-role="${item.name}" aria-pressed="${item.name===selected?.name}" ${isReady?"":"disabled"}><span>${item.name}</span><span class="role-check-status">${isReady?"점검 가능":"준비 중"}</span></button>`;}).join("")}</div>${selected?`<section class="explain" id="inlineTermCheck"><h3>${selected.name} 이해도 점검</h3><p class="question">${q.q}</p><div class="options">${q.o.map((option,i)=>`<button type="button" class="option ${answered&&i===q.a?"correct":""} ${answered&&state.answers.ko[0]!==true&&i===state.roleCheckAnswer?"incorrect":""}" data-role-answer="${i}" ${answered?"disabled":""}>${option}</button>`).join("")}</div>${answered?`<p class="feedback ${correct?"good":"try"}">${correct?"맞았어요.":`정답은 ‘${q.o[q.a]}’예요. 설명을 다시 살펴봐요.`}</p>`:""}<div class="actions"><button type="button" class="primary" id="roleCheckNext" ${answered?"":"disabled"}>다음 단계</button></div></section>`:""}<p class="hint">문장 속 역할을 이해했는지 한글로 먼저 확인해요.</p>`;
+    const selected=roleGuides.find(item=>item.name===state.roleCheckSelected)||null;
+    const complete=!!state.roleCheckDone[state.roleCheckSelected];
+    const responses=state.roleCheckResponses[state.roleCheckSelected]||[];
+    const qIndex=Math.min(state.roleCheckIndex,4);
+    const q=selected?roleCheckBank[selected.name][qIndex]:null;
+    const answered=!!q&&responses[qIndex]!==undefined;
+    const correct=answered&&responses[qIndex]===q.a;
+    const startProblemSolving=()=>{state.roleProblemResponse=null;renderRoleProblem();};
+    $("studentPanel").innerHTML=`${workflowNav(1,false,complete)}<h2>문장 속 역할 이해도 점검</h2><p class="lead">역할을 누르면 한글 이해도 문제 5개가 차례로 나와요.</p><div class="role-guide-list">${roleGuides.map(item=>{const done=!!state.roleCheckDone[item.name],count=(state.roleCheckResponses[item.name]||[]).filter(value=>value!==undefined).length;return `<button type="button" class="role-guide-item" data-check-role="${item.name}" aria-pressed="${item.name===selected?.name}"><span>${item.name}</span><span class="role-check-status">${done?"완료 5/5":count?`${count}/5`:"5문항"}</span></button>`;}).join("")}</div>${selected?`<section class="explain" id="inlineTermCheck"><h3>${selected.name} 이해도 점검</h3>${complete?`<p class="feedback good">한글 이해도 문제 5개를 모두 풀었어요. 결과: ${responses.filter((answer,index)=>answer===roleCheckBank[selected.name][index].a).length}/5</p><div class="actions"><button type="button" class="primary" id="roleCheckNext">영어 문제 풀기</button><button type="button" class="secondary" id="roleCheckRetry">다시 풀기</button></div>`:`${progress("한글 이해도",qIndex+1,5)}<p class="question">${q.q}</p><div class="options">${q.o.map((option,i)=>`<button type="button" class="option ${answered&&i===q.a?"correct":""} ${answered&&!correct&&i===responses[qIndex]?"incorrect":""}" data-role-answer="${i}" ${answered?"disabled":""}>${option}</button>`).join("")}</div>${answered?`<p class="feedback ${correct?"good":"try"}">${correct?"맞았어요.":`정답은 ‘${q.o[q.a]}’예요. 설명을 다시 살펴봐요.`}</p><div class="actions"><button type="button" class="primary" id="roleCheckNext">${qIndex===4?"점검 완료":"다음 문항"}</button></div>`:""}`}</section>`:""}<p class="hint">각 역할을 따로 점검해요. 준비된 7개 역할 모두 5문항으로 구성했어요.</p>`;
     bindWorkflowNav(1,false,complete?startProblemSolving:null);
-    $("studentPanel").querySelectorAll("[data-check-role]").forEach(button=>button.onclick=()=>{state.roleCheckSelected=button.dataset.checkRole;state.roleCheckAnswer=null;renderTermCheckMenu();});
-    if(selected){
-      $("studentPanel").querySelectorAll("[data-role-answer]").forEach(button=>button.onclick=()=>{const chosen=Number(button.dataset.roleAnswer);state.roleCheckAnswer=chosen;state.answers.ko[0]=chosen===q.a;renderTermCheckMenu();});
-      $("roleCheckNext").onclick=startProblemSolving;
-    }
+    $("studentPanel").querySelectorAll("[data-check-role]").forEach(button=>button.onclick=()=>{state.roleCheckSelected=button.dataset.checkRole;state.roleCheckIndex=Math.min((state.roleCheckResponses[state.roleCheckSelected]||[]).length,4);renderTermCheckMenu();});
+    if(selected&&complete){$("roleCheckNext").onclick=startProblemSolving;$("roleCheckRetry").onclick=()=>{state.roleCheckResponses[selected.name]=[];state.roleCheckDone[selected.name]=false;state.roleCheckIndex=0;renderTermCheckMenu();};}
+    if(selected&&!complete&&answered){$("roleCheckNext").onclick=()=>{if(qIndex===4){state.roleCheckDone[selected.name]=true;state.roleCheckIndex=4;}else state.roleCheckIndex=qIndex+1;renderTermCheckMenu();};}
+    if(selected&&!complete&&!answered){$("studentPanel").querySelectorAll("[data-role-answer]").forEach(button=>button.onclick=()=>{const chosen=Number(button.dataset.roleAnswer);const current=state.roleCheckResponses[selected.name]||[];current[qIndex]=chosen;state.roleCheckResponses[selected.name]=current;renderTermCheckMenu();});}
   }
+  function renderRoleProblem() {
+    const name=state.roleCheckSelected;
+    const q=roleApplications[name];
+    if(!q){renderTermCheckMenu();return;}
+    const answered=state.roleProblemResponse!==null;
+    const correct=state.roleProblemResponse===q.a;
+    $("studentPanel").innerHTML=`${workflowNav(2,false,answered)}<h2>${name} · 영어 적용 문제</h2><p class="lead">한글로 확인한 역할이 영어 문장에서도 어떻게 쓰이는지 살펴봐요.</p><section class="explain"><p class="question">${q.q}</p><div class="options">${q.o.map((option,i)=>`<button type="button" class="option ${answered&&i===q.a?"correct":""} ${answered&&!correct&&i===state.roleProblemResponse?"incorrect":""}" data-role-app="${i}" ${answered?"disabled":""}>${option}</button>`).join("")}</div>${answered?`<p class="feedback ${correct?"good":"try"}">${correct?"맞았어요.":`정답은 ‘${q.o[q.a]}’예요.`}</p>`:""}</section>`;
+    bindWorkflowNav(2,false,answered?renderRoleMatchReport:null);
+    if(!answered)$("studentPanel").querySelectorAll("[data-role-app]").forEach(button=>button.onclick=()=>{state.roleProblemResponse=Number(button.dataset.roleApp);renderRoleProblem();});
+  }
+  function renderRoleMatchReport() {
+    state.phase="match";
+    const name=state.roleCheckSelected, responses=state.roleCheckResponses[name]||[], questions=roleCheckBank[name]||[];
+    const score=responses.reduce((sum,answer,index)=>sum+(answer===questions[index]?.a?1:0),0);
+    const application=roleProblemResponseCorrect();
+    $("studentPanel").innerHTML=`${workflowNav(3,false)}<h2>이해도 점검과 문제 결과</h2><p class="lead">${esc(name)} 역할의 한글 이해도와 영어 적용 결과를 함께 확인해요.</p><ul class="result-list"><li class="result-item"><span class="term-name">한글 이해도</span><span class="result-detail">${score} / 5문항 정답</span><span class="badge ${score===5?"ok":"help"}">${score===5?"잘 이해했어요":"설명을 다시 살펴봐요"}</span></li><li class="result-item"><span class="term-name">영어 적용</span><span class="result-detail">영어 문장 속 역할 찾기</span><span class="badge ${application?"ok":"help"}">${application?"맞음":"다시 확인"}</span></li></ul><p class="hint">한글 문장 성분과 영어 문장 성분은 분류 방식이 완전히 같지는 않아요. 이번 문제는 해당 역할의 뜻을 영어 예문에 적용해 보는 연습이에요.</p><div class="actions"><button type="button" class="secondary" id="backToRoleCheck">이해도 점검으로</button></div>`;
+    bindWorkflowNav(3,false);
+    $("backToRoleCheck").onclick=renderTermCheckMenu;
+  }
+  function roleProblemResponseCorrect(){return state.roleProblemResponse===roleApplications[state.roleCheckSelected]?.a;}
   function intro() {
     const termGroups=[
       {id:"roles",title:"문장 속 역할",summary:"주어 · 서술어 · 목적어 · 보어 · 관형어 · 부사어 · 독립어",ids:[0]},
@@ -170,7 +251,7 @@
       <section class="explain"><h3>용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>`;
     termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;state.focus=[...group.ids];state.learnIndex=0;state.roleSelected=null;if(group.id==="roles")renderRoleGuide();else renderLesson(false);});
   }
-  function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; state.reviewing=false; state.roleSelected=null; state.roleCheckSelected=null; state.roleCheckAnswer=null; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
+  function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; state.reviewing=false; state.roleSelected=null; state.roleCheckSelected=null; state.roleCheckIndex=0; state.roleCheckResponses={}; state.roleCheckDone={}; state.roleProblemResponse=null; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
   function renderQuestion(phase,practice=false) {
     state.phase=phase; state.response=null;
     const bank=practice?(phase==="practiceKo"?(state.module==="terms"?"practiceTerm":"practiceKo"):"practiceEn"):phase;
