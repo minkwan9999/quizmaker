@@ -49,6 +49,8 @@
     .role-guide-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
     .role-guide-item { min-height:43px; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:#fffefa; color:var(--ink); font-weight:750; }
     .role-guide-item[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); color:var(--brand); }
+    .role-guide-detail-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .role-guide-close { width:34px; height:34px; flex:none; border:1px solid var(--line); border-radius:10px; background:#fffefa; color:var(--muted); font-size:1.2rem; line-height:1; }
     .box-check { display:grid; width:21px; height:21px; flex:none; place-items:center; border:1.5px solid #b8aa95; border-radius:6px; color:transparent; }
     .term-choice[aria-pressed="true"] .box-check { border-color:var(--brand); background:var(--brand); color:white; }
     .hint { margin:13px 0 0; color:var(--muted); font-size:.8rem; }
@@ -129,11 +131,12 @@
     {name:"독립어",example:"아, 꽃이 피었어요. → 다른 말과 직접 이어지지 않는 ‘아’",explain:"문장의 다른 성분과 문법적으로 직접 이어지지 않고, 부름이나 느낌 등을 나타내는 말이에요."}
   ];
   function renderRoleGuide() {
-    const selected=roleGuides.find(item=>item.name===state.roleSelected)||roleGuides[0];
-    const ready=selected.name==="주어";
-    $("studentPanel").innerHTML=`${workflowNav(0,false)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected.name}">${item.name}</button>`).join("")}</div><section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><div class="example">${selected.example}</div></section><div class="actions"><button id="roleContinue" class="primary" ${ready?"":"disabled"}>${ready?"주어 이해도 점검하기":"이 역할의 점검 문항 준비 중"}</button></div><p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
+    const selected=roleGuides.find(item=>item.name===state.roleSelected)||null;
+    const ready=selected?.name==="주어";
+    $("studentPanel").innerHTML=`${workflowNav(0,false)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><div class="role-guide-detail-head"><h3>${selected.name}</h3><button type="button" class="role-guide-close" id="closeRoleGuide" aria-label="설명 닫기">×</button></div><p>${selected.explain}</p><div class="example">${selected.example}</div></section>`:""}<div class="actions"><button id="roleContinue" class="primary" ${ready?"":"disabled"}>${ready?"주어 이해도 점검하기":selected?"이 역할의 점검 문항 준비 중":"항목을 선택해 설명을 확인하세요"}</button></div><p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
     bindWorkflowNav(0,false);
     $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;renderRoleGuide();});
+    if(selected)$("closeRoleGuide").onclick=()=>{state.roleSelected=null;renderRoleGuide();};
     if(ready)$("roleContinue").onclick=()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");};
   }
   function intro() {
@@ -147,7 +150,7 @@
     const row=(title,summary,button,id,disabled=false)=>`<div class="rank-item check-row"><span><strong>${title}</strong><br><span class="result-detail">${summary}</span></span><button class="secondary" ${id?`id="${id}"`:""} ${disabled?"disabled":""} style="min-height:40px;padding:7px 13px">${button}</button></div>`;
     $("studentPanel").innerHTML=`<p class="lead">원하는 항목을 골라 각각 따로 점검해요.</p>
       <section class="explain"><h3>용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>`;
-    termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;state.focus=[...group.ids];state.learnIndex=0;state.roleSelected="주어";if(group.id==="roles")renderRoleGuide();else renderLesson(false);});
+    termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;state.focus=[...group.ids];state.learnIndex=0;state.roleSelected=null;if(group.id==="roles")renderRoleGuide();else renderLesson(false);});
   }
   function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; state.reviewing=false; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
   function renderQuestion(phase,practice=false) {
