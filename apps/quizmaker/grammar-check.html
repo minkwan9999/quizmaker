@@ -51,7 +51,6 @@
     .role-guide-item[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); color:var(--brand); }
     .role-examples { display:grid; gap:7px; margin:12px 0 0; padding:0; list-style:none; }
     .role-examples li { padding:10px 11px; border-radius:10px; background:#fff; font-weight:700; }
-    .more-examples { margin-top:10px; padding:7px 0; border:0; background:transparent; color:var(--brand); font-weight:800; }
     .box-check { display:grid; width:21px; height:21px; flex:none; place-items:center; border:1.5px solid #b8aa95; border-radius:6px; color:transparent; }
     .term-choice[aria-pressed="true"] .box-check { border-color:var(--brand); background:var(--brand); color:white; }
     .hint { margin:13px 0 0; color:var(--muted); font-size:.8rem; }
@@ -138,10 +137,9 @@
   function renderRoleGuide() {
     const selected=roleGuides.find(item=>item.name===state.roleSelected)||null;
     const ready=selected?.name==="주어";
-    $("studentPanel").innerHTML=`${workflowNav(0,false,ready)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><ul class="role-examples"><li>${selected.examples[0]}</li>${state.roleExamplesOpen?selected.examples.slice(1).map(example=>`<li>${example}</li>`).join(""):""}</ul>${selected.examples.length>1?`<button type="button" class="more-examples" id="toggleRoleExamples" aria-expanded="${state.roleExamplesOpen}">${state.roleExamplesOpen?"예시 접기":"예시 더 보기"}</button>`:""}</section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
+    $("studentPanel").innerHTML=`${workflowNav(0,false,ready)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><ul class="role-examples">${selected.examples.map(example=>`<li>${example}</li>`).join("")}</ul></section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
     bindWorkflowNav(0,false,ready?()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");}:null);
     $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;state.roleExamplesOpen=false;renderRoleGuide();});
-    if(selected&&selected.examples.length>1)$("toggleRoleExamples").onclick=()=>{state.roleExamplesOpen=!state.roleExamplesOpen;renderRoleGuide();};
   }
   function intro() {
     const termGroups=[
