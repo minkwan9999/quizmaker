@@ -105,14 +105,15 @@
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function saveVote() { try { localStorage.setItem(KEY+".votes",JSON.stringify(votes)); } catch {} }
   function progress(label,current,total) { const pct=total?Math.round(current/total*100):0; return `<div class="stage">${esc(label)} <span>${current} / ${total}</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`; }
-  function workflowNav(step,reviewing=state.reviewing) {
+  function workflowNav(step,reviewing=state.reviewing,nextEnabled=false) {
     const labels=["설명",reviewing?"이해도 재점검":"용어 이해 점검",reviewing?"문제 재풀이":"문제 풀이","결과 비교"];
-    return `<div class="workflow-nav"><nav class="workflow-steps" aria-label="점검 단계">${labels.map((label,i)=>`<button type="button" class="workflow-step" data-workflow-step="${i}" ${i===step?'aria-current="step"':''} ${i>=step?'disabled':''}>${i+1}. ${label}</button>`).join("")}</nav><button type="button" class="workflow-exit" id="exitWorkflow" aria-label="점검 나가기" title="점검 나가기">×</button></div>`;
+    return `<div class="workflow-nav"><nav class="workflow-steps" aria-label="점검 단계">${labels.map((label,i)=>`<button type="button" class="workflow-step" data-workflow-step="${i}" ${i===step?'aria-current="step"':''} ${i===step+1&&!nextEnabled||i>step+1||i===step?'disabled':''}>${i+1}. ${label}</button>`).join("")}</nav><button type="button" class="workflow-exit" id="exitWorkflow" aria-label="점검 나가기" title="점검 나가기">×</button></div>`;
   }
-  function bindWorkflowNav(step,reviewing=state.reviewing) {
+  function bindWorkflowNav(step,reviewing=state.reviewing,onNext=null) {
     $("exitWorkflow").onclick=()=>{resetModule(null);intro();};
     $("studentPanel").querySelectorAll("[data-workflow-step]").forEach(button=>button.onclick=()=>{
       const target=Number(button.dataset.workflowStep);
+      if(target===step+1&&onNext){onNext();return;}
       if(target>=step)return;
       state.index=0; state.learnIndex=0;
       if(target===0)renderLesson(reviewing);
@@ -134,10 +135,9 @@
   function renderRoleGuide() {
     const selected=roleGuides.find(item=>item.name===state.roleSelected)||null;
     const ready=selected?.name==="주어";
-    $("studentPanel").innerHTML=`${workflowNav(0,false)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><div class="example">${selected.example}</div></section>`:""}<div class="actions"><button id="roleContinue" class="primary" ${ready?"":"disabled"}>${ready?"주어 이해도 점검하기":selected?"이 역할의 점검 문항 준비 중":"항목을 선택해 설명을 확인하세요"}</button></div><p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
-    bindWorkflowNav(0,false);
+    $("studentPanel").innerHTML=`${workflowNav(0,false,ready)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><div class="example">${selected.example}</div></section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
+    bindWorkflowNav(0,false,ready?()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");}:null);
     $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;renderRoleGuide();});
-    if(ready)$("roleContinue").onclick=()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");};
   }
   function intro() {
     const termGroups=[
