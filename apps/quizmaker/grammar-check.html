@@ -46,6 +46,9 @@
     .choice-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
     .term-choice { display:flex; align-items:center; gap:10px; min-height:56px; padding:12px; border:1.5px solid var(--line); border-radius:13px; background:#fffefa; text-align:left; font-weight:750; }
     .term-choice[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); }
+    .role-guide-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
+    .role-guide-item { min-height:43px; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:#fffefa; color:var(--ink); font-weight:750; }
+    .role-guide-item[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); color:var(--brand); }
     .box-check { display:grid; width:21px; height:21px; flex:none; place-items:center; border:1.5px solid #b8aa95; border-radius:6px; color:transparent; }
     .term-choice[aria-pressed="true"] .box-check { border-color:var(--brand); background:var(--brand); color:white; }
     .hint { margin:13px 0 0; color:var(--muted); font-size:.8rem; }
@@ -116,6 +119,23 @@
       else renderMatchReport();
     });
   }
+  const roleGuides=[
+    {name:"주어",example:"민수가 웃어요. → 누가 웃나요? ‘민수가’",explain:"문장에서 누가 행동하거나 어떤 상태인지 알려주는 말이에요. 사람뿐 아니라 사물이나 생각도 주어가 될 수 있어요."},
+    {name:"서술어",example:"민수가 웃어요. → 주어가 무엇을 하나요? ‘웃어요’",explain:"주어가 무엇을 하는지, 어떤 상태인지 말해 주는 부분이에요. 보통 동사나 형용사가 중심이 돼요."},
+    {name:"목적어",example:"민수가 책을 읽어요. → 무엇을 읽나요? ‘책을’",explain:"행동이 향하는 대상이 되는 말이에요. ‘무엇을?’ 또는 ‘누구를?’에 답하는 경우가 많아요."},
+    {name:"보어",example:"민수는 선생님이 되었어요. → 무엇이 되었나요? ‘선생님이’",explain:"‘되다’나 ‘아니다’와 같은 서술어의 뜻을 보충해 주는 말이에요."},
+    {name:"관형어",example:"예쁜 꽃이 피었어요. → 어떤 꽃인가요? ‘예쁜’",explain:"뒤에 오는 명사나 대명사가 어떤 것인지 꾸며 주는 말이에요."},
+    {name:"부사어",example:"민수가 빨리 달려요. → 어떻게 달리나요? ‘빨리’",explain:"동사나 형용사, 또는 문장 전체의 뜻을 더 자세하게 꾸며 주는 말이에요."},
+    {name:"독립어",example:"아, 꽃이 피었어요. → 다른 말과 직접 이어지지 않는 ‘아’",explain:"문장의 다른 성분과 문법적으로 직접 이어지지 않고, 부름이나 느낌 등을 나타내는 말이에요."}
+  ];
+  function renderRoleGuide() {
+    const selected=roleGuides.find(item=>item.name===state.roleSelected)||roleGuides[0];
+    const ready=selected.name==="주어";
+    $("studentPanel").innerHTML=`${workflowNav(0,false)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected.name}">${item.name}</button>`).join("")}</div><section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><div class="example">${selected.example}</div></section><div class="actions"><button id="roleContinue" class="primary" ${ready?"":"disabled"}>${ready?"주어 이해도 점검하기":"이 역할의 점검 문항 준비 중"}</button></div><p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
+    bindWorkflowNav(0,false);
+    $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;renderRoleGuide();});
+    if(ready)$("roleContinue").onclick=()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");};
+  }
   function intro() {
     const termGroups=[
       {id:"roles",title:"문장 속 역할",summary:"주어 · 서술어 · 목적어 · 보어 · 관형어 · 부사어 · 독립어",ids:[0]},
@@ -127,7 +147,7 @@
     const row=(title,summary,button,id,disabled=false)=>`<div class="rank-item check-row"><span><strong>${title}</strong><br><span class="result-detail">${summary}</span></span><button class="secondary" ${id?`id="${id}"`:""} ${disabled?"disabled":""} style="min-height:40px;padding:7px 13px">${button}</button></div>`;
     $("studentPanel").innerHTML=`<p class="lead">원하는 항목을 골라 각각 따로 점검해요.</p>
       <section class="explain"><h3>용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>`;
-    termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;state.focus=[...group.ids];state.learnIndex=0;renderLesson(false);});
+    termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;state.focus=[...group.ids];state.learnIndex=0;state.roleSelected="주어";if(group.id==="roles")renderRoleGuide();else renderLesson(false);});
   }
   function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; state.reviewing=false; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
   function renderQuestion(phase,practice=false) {
@@ -204,6 +224,7 @@
     };
   }
   function renderLesson(review=true) {
+    if(!review&&state.termGroup==="문장 속 역할"){renderRoleGuide();return;}
     const i=state.focus[state.learnIndex], t=terms[i]; state.phase="lesson";
     const reviewLabel=state.module==="terms"?(review?"다시 설명을 읽고 이해도를 점검해요.":"먼저 설명을 읽고 이해도를 점검해요."):"새로운 be동사 문제에 적용해 볼게요.";
     $("studentPanel").innerHTML=`${workflowNav(0,review)}${progress(review?"틀린 용어 다시 학습":"용어 설명",state.learnIndex+1,state.focus.length)}<h2>${esc(t.name)}${review?"를 다시 살펴봐요":"를 알아봐요"}</h2><div class="explain"><h3>${esc(t.name)}</h3><p>${esc(t.explain)}</p><div class="example">${esc(t.example)}</div></div><p class="hint">${reviewLabel}</p><div class="actions"><button id="toKo" class="primary">${review?"이해도 다시 점검하기":"이해도 점검하기"}</button></div>`;
