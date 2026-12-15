@@ -49,8 +49,6 @@
     .role-guide-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
     .role-guide-item { min-height:43px; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:#fffefa; color:var(--ink); font-weight:750; }
     .role-guide-item[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); color:var(--brand); }
-    .role-guide-detail-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .role-guide-close { width:34px; height:34px; flex:none; border:1px solid var(--line); border-radius:10px; background:#fffefa; color:var(--muted); font-size:1.2rem; line-height:1; }
     .box-check { display:grid; width:21px; height:21px; flex:none; place-items:center; border:1.5px solid #b8aa95; border-radius:6px; color:transparent; }
     .term-choice[aria-pressed="true"] .box-check { border-color:var(--brand); background:var(--brand); color:white; }
     .hint { margin:13px 0 0; color:var(--muted); font-size:.8rem; }
@@ -70,10 +68,12 @@
     .resource { margin-top:16px; padding:14px; border-radius:14px; background:var(--blue-soft); color:#34465f; }
     .resource p { margin:4px 0 0; font-size:.87rem; }
     .hidden { display:none !important; }
-    .workflow-nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin:0 0 16px; }
+    .workflow-nav { display:flex; align-items:center; gap:7px; margin:0 0 16px; }
+    .workflow-steps { display:grid; flex:1; min-width:0; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
     .workflow-step { min-height:42px; padding:6px 3px; border:1px solid var(--line); border-radius:10px; background:#fffefa; color:var(--muted); font-size:.76rem; font-weight:750; line-height:1.2; }
     .workflow-step[aria-current="step"] { border-color:var(--brand); background:var(--brand); color:#fff; }
     .workflow-step:disabled:not([aria-current="step"]) { opacity:.48; cursor:not-allowed; }
+    .workflow-exit { width:40px; height:40px; flex:none; border:1px solid var(--line); border-radius:11px; background:#fffefa; color:var(--ink); font-size:1.35rem; line-height:1; }
     footer { margin-top:16px; text-align:center; color:var(--muted); font-size:.77rem; }
     @media(max-width:540px) { .shell { width:min(100% - 22px,820px); padding-top:15px; } header { margin-bottom:14px; } .choice-grid { grid-template-columns:1fr; gap:7px; } .actions { align-items:stretch; flex-direction:column; } .actions button { width:100%; } .result-item { grid-template-columns:1fr auto; } .result-detail { grid-column:1 / -1; grid-row:2; } }
   </style>
@@ -107,9 +107,10 @@
   function progress(label,current,total) { const pct=total?Math.round(current/total*100):0; return `<div class="stage">${esc(label)} <span>${current} / ${total}</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`; }
   function workflowNav(step,reviewing=state.reviewing) {
     const labels=["설명",reviewing?"이해도 재점검":"용어 이해 점검",reviewing?"문제 재풀이":"문제 풀이","결과 비교"];
-    return `<nav class="workflow-nav" aria-label="점검 단계">${labels.map((label,i)=>`<button type="button" class="workflow-step" data-workflow-step="${i}" ${i===step?'aria-current="step"':''} ${i>=step?'disabled':''}>${i+1}. ${label}</button>`).join("")}</nav>`;
+    return `<div class="workflow-nav"><nav class="workflow-steps" aria-label="점검 단계">${labels.map((label,i)=>`<button type="button" class="workflow-step" data-workflow-step="${i}" ${i===step?'aria-current="step"':''} ${i>=step?'disabled':''}>${i+1}. ${label}</button>`).join("")}</nav><button type="button" class="workflow-exit" id="exitWorkflow" aria-label="점검 나가기" title="점검 나가기">×</button></div>`;
   }
   function bindWorkflowNav(step,reviewing=state.reviewing) {
+    $("exitWorkflow").onclick=()=>{resetModule(null);intro();};
     $("studentPanel").querySelectorAll("[data-workflow-step]").forEach(button=>button.onclick=()=>{
       const target=Number(button.dataset.workflowStep);
       if(target>=step)return;
@@ -133,10 +134,9 @@
   function renderRoleGuide() {
     const selected=roleGuides.find(item=>item.name===state.roleSelected)||null;
     const ready=selected?.name==="주어";
-    $("studentPanel").innerHTML=`${workflowNav(0,false)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><div class="role-guide-detail-head"><h3>${selected.name}</h3><button type="button" class="role-guide-close" id="closeRoleGuide" aria-label="설명 닫기">×</button></div><p>${selected.explain}</p><div class="example">${selected.example}</div></section>`:""}<div class="actions"><button id="roleContinue" class="primary" ${ready?"":"disabled"}>${ready?"주어 이해도 점검하기":selected?"이 역할의 점검 문항 준비 중":"항목을 선택해 설명을 확인하세요"}</button></div><p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
+    $("studentPanel").innerHTML=`${workflowNav(0,false)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><div class="example">${selected.example}</div></section>`:""}<div class="actions"><button id="roleContinue" class="primary" ${ready?"":"disabled"}>${ready?"주어 이해도 점검하기":selected?"이 역할의 점검 문항 준비 중":"항목을 선택해 설명을 확인하세요"}</button></div><p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
     bindWorkflowNav(0,false);
     $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;renderRoleGuide();});
-    if(selected)$("closeRoleGuide").onclick=()=>{state.roleSelected=null;renderRoleGuide();};
     if(ready)$("roleContinue").onclick=()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");};
   }
   function intro() {
