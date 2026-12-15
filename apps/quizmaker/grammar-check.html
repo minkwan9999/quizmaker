@@ -47,8 +47,10 @@
     .term-choice { display:flex; align-items:center; gap:10px; min-height:56px; padding:12px; border:1.5px solid var(--line); border-radius:13px; background:#fffefa; text-align:left; font-weight:750; }
     .term-choice[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); }
     .role-guide-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:12px 0; }
-    .role-guide-item { min-height:43px; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:#fffefa; color:var(--ink); font-weight:750; }
+    .role-guide-item { display:flex; min-height:43px; align-items:center; justify-content:space-between; gap:6px; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:#fffefa; color:var(--ink); font-weight:750; text-align:left; }
     .role-guide-item[aria-pressed="true"] { border-color:var(--brand); background:var(--brand-soft); color:var(--brand); }
+    .role-check-status { color:var(--muted); font-size:.68rem; font-weight:650; white-space:nowrap; }
+    .role-guide-item:disabled { opacity:.68; cursor:not-allowed; }
     .role-examples { display:grid; gap:7px; margin:12px 0 0; padding:0; list-style:none; }
     .role-examples li { padding:10px 11px; border-radius:10px; background:#fff; font-weight:700; }
     .box-check { display:grid; width:21px; height:21px; flex:none; place-items:center; border:1.5px solid #b8aa95; border-radius:6px; color:transparent; }
@@ -119,7 +121,7 @@
       if(target>=step)return;
       state.index=0; state.learnIndex=0;
       if(target===0)renderLesson(reviewing);
-      else if(target===1)renderQuestion(reviewing?"practiceKo":"ko",reviewing);
+      else if(target===1)reviewing?renderQuestion("practiceKo",true):state.module==="terms"&&state.termGroup==="문장 속 역할"?renderTermCheckMenu():renderQuestion("ko");
       else if(target===2)renderQuestion(reviewing?"practiceEn":"en",reviewing);
       else if(reviewing)finish();
       else renderMatchReport();
@@ -136,10 +138,24 @@
   ];
   function renderRoleGuide() {
     const selected=roleGuides.find(item=>item.name===state.roleSelected)||null;
-    const ready=selected?.name==="주어";
-    $("studentPanel").innerHTML=`${workflowNav(0,false,ready)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><ul class="role-examples">${selected.examples.map(example=>`<li>${example}</li>`).join("")}</ul></section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
-    bindWorkflowNav(0,false,ready?()=>{state.learnIndex=0;state.index=0;renderQuestion("ko");}:null);
+    $("studentPanel").innerHTML=`${workflowNav(0,false,true)}<h2>문장 속 역할</h2><p class="lead">문장 안에서 각 말이 맡는 자리를 눌러 설명을 살펴봐요.</p><div class="role-guide-list">${roleGuides.map(item=>`<button type="button" class="role-guide-item" data-role="${item.name}" aria-pressed="${item.name===selected?.name}">${item.name}</button>`).join("")}</div>${selected?`<section class="explain"><h3>${selected.name}</h3><p>${selected.explain}</p><ul class="role-examples">${selected.examples.map(example=>`<li>${example}</li>`).join("")}</ul></section>`:""}<p class="hint">한국어 문장 성분을 설명하는 예시예요. 영어 문장 안에서의 역할은 문법 적용 단계에서 따로 연결해요.</p>`;
+    bindWorkflowNav(0,false,()=>renderTermCheckMenu());
     $("studentPanel").querySelectorAll("[data-role]").forEach(button=>button.onclick=()=>{state.roleSelected=button.dataset.role;state.roleExamplesOpen=false;renderRoleGuide();});
+  }
+  function renderTermCheckMenu() {
+    const prepared=roleGuides.filter(item=>item.name==="주어");
+    const selected=prepared.find(item=>item.name===state.roleCheckSelected)||null;
+    const readyIds=[0];
+    const complete=readyIds.every(i=>state.answers.ko[i]!==undefined);
+    const q=terms[0].ko, answered=state.answers.ko[0]!==undefined, correct=state.answers.ko[0]===true;
+    const startProblemSolving=()=>{state.termIds=[...readyIds];state.focus=[...readyIds];state.index=0;state.learnIndex=0;state.reviewing=false;renderQuestion("en");};
+    $("studentPanel").innerHTML=`${workflowNav(1,false,complete)}<h2>문장 속 역할 이해도 점검</h2><p class="lead">점검할 역할을 누르세요. 준비 중인 항목은 문항이 준비되면 이용할 수 있어요.</p><div class="role-guide-list">${roleGuides.map(item=>{const isReady=item.name==="주어";return `<button type="button" class="role-guide-item" data-check-role="${item.name}" aria-pressed="${item.name===selected?.name}" ${isReady?"":"disabled"}><span>${item.name}</span><span class="role-check-status">${isReady?"점검 가능":"준비 중"}</span></button>`;}).join("")}</div>${selected?`<section class="explain" id="inlineTermCheck"><h3>${selected.name} 이해도 점검</h3><p class="question">${q.q}</p><div class="options">${q.o.map((option,i)=>`<button type="button" class="option ${answered&&i===q.a?"correct":""} ${answered&&state.answers.ko[0]!==true&&i===state.roleCheckAnswer?"incorrect":""}" data-role-answer="${i}" ${answered?"disabled":""}>${option}</button>`).join("")}</div>${answered?`<p class="feedback ${correct?"good":"try"}">${correct?"맞았어요.":`정답은 ‘${q.o[q.a]}’예요. 설명을 다시 살펴봐요.`}</p>`:""}<div class="actions"><button type="button" class="primary" id="roleCheckNext" ${answered?"":"disabled"}>다음 단계</button></div></section>`:""}<p class="hint">문장 속 역할을 이해했는지 한글로 먼저 확인해요.</p>`;
+    bindWorkflowNav(1,false,complete?startProblemSolving:null);
+    $("studentPanel").querySelectorAll("[data-check-role]").forEach(button=>button.onclick=()=>{state.roleCheckSelected=button.dataset.checkRole;state.roleCheckAnswer=null;renderTermCheckMenu();});
+    if(selected){
+      $("studentPanel").querySelectorAll("[data-role-answer]").forEach(button=>button.onclick=()=>{const chosen=Number(button.dataset.roleAnswer);state.roleCheckAnswer=chosen;state.answers.ko[0]=chosen===q.a;renderTermCheckMenu();});
+      $("roleCheckNext").onclick=startProblemSolving;
+    }
   }
   function intro() {
     const termGroups=[
@@ -154,7 +170,7 @@
       <section class="explain"><h3>용어 이해</h3><div class="rank-list">${termGroups.map(g=>row(g.title,g.summary,g.ids.length?"점검":"준비 중",g.ids.length?`check-${g.id}`:null,!g.ids.length)).join("")}</div><p class="hint">목차는 전체 항목으로 넓혔어요. 현재 실제 점검 문항은 일부 용어만 준비되어 있고, 나머지는 순서대로 추가할게요.</p></section>`;
     termGroups.filter(group=>group.ids.length).forEach(group=>$("check-"+group.id).onclick=()=>{resetModule("terms");state.termIds=group.ids;state.termGroup=group.title;state.focus=[...group.ids];state.learnIndex=0;state.roleSelected=null;if(group.id==="roles")renderRoleGuide();else renderLesson(false);});
   }
-  function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; state.reviewing=false; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
+  function resetModule(module) { state.module=module; state.index=0; state.answers={en:{},ko:{},practiceKo:{},practiceEn:{}}; state.picked.clear(); state.focus=[]; state.learnIndex=0; state.reviewing=false; state.roleSelected=null; state.roleCheckSelected=null; state.roleCheckAnswer=null; if(module!=="terms"){state.termIds=[];state.termGroup="";} }
   function renderQuestion(phase,practice=false) {
     state.phase=phase; state.response=null;
     const bank=practice?(phase==="practiceKo"?(state.module==="terms"?"practiceTerm":"practiceKo"):"practiceEn"):phase;
